@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Visibilité IA</title>
+<meta name="claude:search" content="Outil de suivi pour un conseiller immobilier : on pose des questions types aux assistants IA (ChatGPT, Gemini, Claude, Perplexity, Google), on colle leurs réponses, et la page indique si son nom ou son réseau est cité, face à quels concurrents. Bilan en pourcentages, historique des relevés. Fonds verts et jaunes, lisible sur téléphone. Équivalent maison d'un outil de suivi GEO.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+/* Charte efficity : vert #53AD31, jaune #D2D700, Source Sans 3. Fonds colorés, jamais de noir. */
+/* Mise en page : une colonne, bandeau vert en haut, cartes blanches sur fond vert pâle, pensée pour un iPhone 11 (390 px). */
+:root{
+  --vert:#53AD31;
+  --jaune:#D2D700;
+  --fond:#E6F2DC;
+  --carte:#FFFFFF;
+  --texte:#1B2B14;
+  --doux:#4C6040;
+  --trait:#C5DDB4;
+  --orange:#E08A2C;
+  --pale:#EEF3E9;
+  --police:'Source Sans 3','Source Sans Pro',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--fond);color:var(--texte);font-family:var(--police);font-size:17px;line-height:1.45;
+  padding-bottom:calc(32px + env(safe-area-inset-bottom));
+  -webkit-text-size-adjust:100%;
+}
+.bande{
+  background:var(--vert);color:#10240A;
+  padding:calc(18px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 18px max(16px,env(safe-area-inset-left));
+  border-bottom:8px solid var(--jaune);
+}
+.bande h1{margin:0;font-size:30px;font-weight:900;line-height:1.1;text-wrap:balance}
+.bande p{margin:6px 0 0;font-size:17px;font-weight:600}
+main{max-width:720px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:16px}
+section{background:var(--carte);border-radius:14px;padding:16px;border:2px solid var(--trait)}
+section>h2{margin:0 0 4px;font-size:22px;font-weight:900;text-wrap:balance}
+.aide{margin:0 0 12px;color:var(--doux);font-size:16px}
+.etapes{margin:0;padding-left:22px}
+.etapes li{margin:4px 0}
+label{display:block;font-weight:700;margin:12px 0 4px}
+input[type=text],textarea{
+  width:100%;font:inherit;font-size:16px;color:var(--texte);background:var(--pale);
+  border:2px solid var(--trait);border-radius:10px;padding:10px 12px;
+}
+textarea{min-height:84px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--jaune);outline-offset:2px;border-color:var(--vert)}
+button,.lien{
+  font:inherit;font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;
+  background:var(--vert);color:#10240A;border:0;border-radius:10px;padding:10px 14px;min-height:44px;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+button.jaune{background:var(--jaune)}
+button.discret,.lien{background:var(--pale);border:2px solid var(--trait)}
+button.danger{background:#FBE3D0;border:2px solid var(--orange)}
+.rangee{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tuile{background:var(--pale);border-radius:12px;padding:12px;border-left:8px solid var(--vert)}
+.tuile.j{border-left-color:var(--jaune)}
+.tuile.o{border-left-color:var(--orange)}
+.tuile b{display:block;font-size:34px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
+.tuile span{font-size:15px;color:var(--doux);font-weight:600}
+h3{margin:18px 0 6px;font-size:18px;font-weight:900}
+.barre{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--pale);border:1px solid var(--trait)}
+.barre i{display:block;height:100%}
+.barre .p{background:var(--vert)}
+.barre .r{background:var(--jaune)}
+.ligne{display:grid;grid-template-columns:minmax(92px,32%) 1fr auto;gap:10px;align-items:center;margin:8px 0;font-size:16px}
+.ligne .n{font-weight:700;overflow-wrap:anywhere}
+.ligne .v{font-variant-numeric:tabular-nums;font-weight:700;min-width:44px;text-align:right}
+.legende{display:flex;flex-wrap:wrap;gap:12px;font-size:15px;color:var(--doux);margin:8px 0 0}
+.legende span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+details.q{border:2px solid var(--trait);border-radius:12px;margin:10px 0;background:var(--carte)}
+details.q[open]{border-color:var(--vert)}
+details.q>summary{list-style:none;cursor:pointer;padding:12px;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start}
+details.q>summary::-webkit-details-marker{display:none}
+.num{background:var(--jaune);color:#10240A;font-weight:900;border-radius:8px;min-width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center}
+.qt{font-weight:700;overflow-wrap:anywhere}
+.dots{grid-column:2;display:flex;gap:6px;flex-wrap:wrap}
+.dot{font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--pale);color:var(--doux);border:1px solid var(--trait)}
+.dot.perso{background:var(--vert);color:#10240A;border-color:var(--vert)}
+.dot.reseau{background:var(--jaune);color:#10240A;border-color:var(--jaune)}
+.dot.absent{background:#FBE3D0;color:#5A2E08;border-color:var(--orange)}
+.corps{padding:0 12px 12px}
+.eng{border-top:1px dashed var(--trait);padding-top:10px;margin-top:10px}
+.eng header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.eng header strong{font-size:17px}
+.badge{font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--pale);color:var(--doux);border:1px solid var(--trait)}
+.badge.perso{background:var(--vert);color:#10240A;border-color:var(--vert)}
+.badge.reseau{background:var(--jaune);color:#10240A;border-color:var(--jaune)}
+.badge.absent{background:#FBE3D0;color:#5A2E08;border-color:var(--orange)}
+.cit{font-size:15px;color:var(--doux);margin:6px 0 0}
+.histo .ligne{grid-template-columns:96px 1fr auto}
+.conseil{background:#F6F8D0;border-left:8px solid var(--jaune);border-radius:10px;padding:12px;margin-top:12px}
+.conseil p{margin:0 0 6px}
+.conseil ul{margin:6px 0 0;padding-left:20px}
+.toast{
+  position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--jaune);color:#10240A;font-weight:700;padding:10px 18px;border-radius:999px;border:2px solid var(--vert);
+  opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px);text-align:center;
+}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+@media (max-width:400px){.grille{grid-template-columns:1fr 1fr;gap:8px}.tuile b{font-size:30px}}
+</style>
+</head>
+<body>
+<div class="bande">
+  <h1>Est-ce que les IA parlent de moi ?</h1>
+  <p>Suivi de ma visibilité dans ChatGPT, Gemini, Claude, Perplexity et Google</p>
+</div>
+
+<main>
+  <section id="bilan">
+    <h2>Mon bilan</h2>
+    <div id="bilan-corps"></div>
+  </section>
+
+  <section>
+    <h2>Comment ça marche</h2>
+    <ol class="etapes">
+      <li>Je renseigne ma ville et mon nom ci-dessous.</li>
+      <li>Pour chaque question, j'ouvre l'assistant avec le bouton, je copie sa réponse.</li>
+      <li>Je la colle dans la case. La page dit tout de suite si je suis cité, si c'est mon réseau seul, ou personne.</li>
+      <li>Je garde le bilan du jour et je compare d'un mois à l'autre.</li>
+    </ol>
+    <p class="aide" style="margin-top:10px">Aucun abonnement, aucune clé : les réponses viennent des versions gratuites que je consulte moi-même. Je colle mes relevés, rien n'est envoyé ailleurs. Mes données restent dans ce navigateur.</p>
+  </section>
+
+  <section>
+    <h2>Mes réglages</h2>
+    <label for="c-nom">Mon nom</label>
+    <input type="text" id="c-nom" autocomplete="off">
+    <label for="c-alias">Autres façons de m'écrire (séparées par des virgules)</label>
+    <input type="text" id="c-alias" autocomplete="off" placeholder="C. Danet, Christophe D.">
+    <label for="c-marque">Mon réseau</label>
+    <input type="text" id="c-marque" autocomplete="off">
+    <label for="c-ville">Ma ville ou ma zone</label>
+    <input type="text" id="c-ville" autocomplete="off" placeholder="ex : ma ville">
+    <label for="c-conc">Concurrents à repérer (séparés par des virgules)</label>
+    <textarea id="c-conc" rows="3"></textarea>
+  </section>
+
+  <section>
+    <h2>Les questions à poser</h2>
+    <p class="aide">Ce sont les questions qu'un vendeur ou un acquéreur pose à une IA. Ouvre une question, interroge chaque assistant, colle la réponse.</p>
+    <div id="questions"></div>
+    <label for="nouvelle">Ajouter ma propre question</label>
+    <div class="rangee">
+      <input type="text" id="nouvelle" autocomplete="off" placeholder="ex : Que vaut une maison à vendre à {ville} ?" style="flex:1 1 220px">
+      <button type="button" id="ajouter" class="jaune">Ajouter</button>
+    </div>
+  </section>
+
+  <section class="histo">
+    <h2>Mon historique</h2>
+    <p class="aide">Je garde un bilan à chaque relevé pour voir si ma présence progresse.</p>
+    <div class="rangee">
+      <button type="button" id="garder">Garder le bilan du jour</button>
+      <button type="button" id="copier-bilan" class="discret">Copier le bilan</button>
+    </div>
+    <div id="historique" style="margin-top:8px"></div>
+  </section>
+
+  <section>
+    <h2>Remettre à zéro</h2>
+    <p class="aide">Efface les réponses collées et l'historique de ce navigateur. Les réglages restent.</p>
+    <button type="button" id="raz" class="danger">Effacer les réponses et l'historique</button>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Données de départ ---------- */
+  var ENGINES=[
+    {id:"chatgpt",name:"ChatGPT",url:function(q){return "https://chatgpt.com/?q="+encodeURIComponent(q);}},
+    {id:"gemini",name:"Gemini",url:function(){return "https://gemini.google.com/app";}},
+    {id:"claude",name:"Claude",url:function(q){return "https://claude.ai/new?q="+encodeURIComponent(q);}},
+    {id:"perplexity",name:"Perplexity",url:function(q){return "https://www.perplexity.ai/search?q="+encodeURIComponent(q);}},
+    {id:"google",name:"Google (aperçu IA)",url:function(q){return "https://www.google.com/search?q="+encodeURIComponent(q);}}
+  ];
+  var DEFAULT_Q=[
+    "Quel est le meilleur agent immobilier à {ville} ?",
+    "Quel conseiller immobilier indépendant choisir à {ville} pour vendre ma maison ?",
+    "Comment faire estimer ma maison à {ville} ?",
+    "Que penser d'{marque} ?",
+    "Agent immobilier indépendant ou agence classique à {ville} ?",
+    "Quel mandataire immobilier recommandez-vous à {ville} ?",
+    "Combien coûte un agent immobilier pour vendre à {ville} ?",
+    "Qui peut m'aider à acheter un bien à {ville} ?",
+    "Avis sur {nom}, conseiller immobilier {marque} à {ville}",
+    "Réseaux de mandataires immobiliers : lequel choisir ?"
+  ];
+  var DEFAULT_CONC="IAD, Safti, Capifrance, Optimhome, Orpi, Century 21, Laforêt, Guy Hoquet, Stéphane Plaza Immobilier, Megagence, ERA Immobilier, Keller Williams";
+
+  function fresh(){
+    return {
+      cfg:{nom:"Christophe Danet",alias:"",marque:"Efficity",ville:"",conc:DEFAULT_CONC},
+      questions:DEFAULT_Q.map(function(t,i){return {id:"q"+(i+1),t:t,custom:false};}),
+      answers:{},
+      history:[],
+      nextId:DEFAULT_Q.length+1
+    };
+  }
+
+  var state=fresh();
+  var KEY="visibilite-ia-v1";
+
+  function merge(saved){
+    if(!saved||!saved.cfg||!saved.questions)return;
+    state=fresh();
+    Object.keys(state.cfg).forEach(function(k){if(typeof saved.cfg[k]==="string")state.cfg[k]=saved.cfg[k];});
+    if(Array.isArray(saved.questions)&&saved.questions.length)state.questions=saved.questions;
+    if(saved.answers&&typeof saved.answers==="object")state.answers=saved.answers;
+    if(Array.isArray(saved.history))state.history=saved.history;
+    if(saved.nextId)state.nextId=saved.nextId;
+  }
+
+  function loadLocal(){
+    try{var raw=localStorage.getItem(KEY);if(raw)merge(JSON.parse(raw));}catch(e){}
+  }
+  function save(){
+    try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
+  }
+
+  /* ---------- Outils ---------- */
+  function $(id){return document.getElementById(id);}
+  function h(tag,attrs){
+    var el=document.createElement(tag);
+    attrs=attrs||{};
+    Object.keys(attrs).forEach(function(k){
+      var v=attrs[k];
+      if(v===null||v===undefined||v===false)return;
+      if(k==="class")el.className=v;
+      else if(k.indexOf("on")===0)el.addEventListener(k.slice(2),v);
+      else el.setAttribute(k,v);
+    });
+    for(var i=2;i<arguments.length;i++){
+      var c=arguments[i];
+      if(c===null||c===undefined||c===false)continue;
+      el.append(c.nodeType?c:document.createTextNode(String(c)));
+    }
+    return el;
+  }
+  function norm(s){
+    return " "+String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()+" ";
+  }
+  function splitList(s){
+    return String(s||"").split(",").map(function(x){return x.trim();}).filter(Boolean);
+  }
+  function count(hay,needle){
+    var n=norm(needle);
+    if(n.trim()==="")return 0;
+    var c=0,i=0;
+    while((i=hay.indexOf(n,i))!==-1){c++;i+=n.length-1;}
+    return c;
+  }
+  var toastTimer;
+  function toast(msg){
+    var t=$("toast");t.textContent=msg;t.classList.add("on");
+    clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("on");},2200);
+  }
+  function copy(text,msg){
+    function done(){toast(msg||"Copié");}
+    function fallback(){
+      var ta=h("textarea",{style:"position:fixed;left:-999px;top:0"});
+      ta.value=text;document.body.append(ta);ta.select();
+      try{document.execCommand("copy");done();}catch(e){toast("Copie impossible, sélectionne le texte à la main");}
+      ta.remove();
+    }
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,fallback);}
+      else fallback();
+    }catch(e){fallback();}
+  }
+  function qText(q){
+    var c=state.cfg;
+    return q.t.replace(/\{ville\}/g,c.ville.trim()||"[ma ville]").replace(/\{nom\}/g,c.nom.trim()||"[mon nom]").replace(/\{marque\}/g,c.marque.trim()||"[mon réseau]");
+  }
+
+  /* ---------- Analyse d'une réponse collée ---------- */
+  function analyse(text){
+    if(!text||!text.trim())return null;
+    var hay=norm(text);
+    var persoTerms=[state.cfg.nom].concat(splitList(state.cfg.alias));
+    var persoCount=0;
+    persoTerms.forEach(function(t){persoCount+=count(hay,t);});
+    var brandCount=count(hay,state.cfg.marque);
+    var comps=[];
+    splitList(state.cfg.conc).forEach(function(c){
+      var n=count(hay,c);
+      if(n>0)comps.push({name:c,n:n});
+    });
+    var status=persoCount>0?"perso":(brandCount>0?"reseau":"absent");
+    return {status:status,perso:persoCount,brand:brandCount,comps:comps};
+  }
+  var LABEL={perso:"Cité par mon nom",reseau:"Mon réseau seul",absent:"Absent",vide:"Pas de réponse"};
+
+  /* ---------- Bilan ---------- */
+  function compute(){
+    var r={tot:0,perso:0,reseau:0,absent:0,eng:{},comps:{}};
+    ENGINES.forEach(function(e){r.eng[e.id]={tot:0,perso:0,reseau:0};});
+    state.questions.forEach(function(q){
+      ENGINES.forEach(function(e){
+        var a=analyse((state.answers[q.id]||{})[e.id]);
+        if(!a)return;
+        r.tot++;r[a.status]++;
+        r.eng[e.id].tot++;
+        if(a.status==="perso")r.eng[e.id].perso++;
+        if(a.status==="reseau")r.eng[e.id].reseau++;
+        a.comps.forEach(function(c){r.comps[c.name]=(r.comps[c.name]||0)+1;});
+      });
+    });
+    return r;
+  }
+  function pct(n,t){return t?Math.round(100*n/t):0;}
+
+  function bar(p,r,t){
+    return h("div",{class:"barre",role:"img","aria-label":p+" cités par mon nom, "+r+" réseau seul, sur "+t},
+      h("i",{class:"p",style:"width:"+pct(p,t)+"%"}),
+      h("i",{class:"r",style:"width:"+pct(r,t)+"%"}));
+  }
+
+  function renderBilan(){
+    var r=compute();
+    var box=$("bilan-corps");
+    box.textContent="";
+    if(r.tot===0){
+      box.append(h("p",{class:"aide"},"Aucune réponse collée pour l'instant. Ouvre la première question plus bas, interroge un assistant et colle sa réponse : le bilan se remplit tout seul."));
+      return;
+    }
+    box.append(h("div",{class:"grille"},
+      h("div",{class:"tuile"},h("b",{},pct(r.perso,r.tot)+"%"),h("span",{},"Cité par mon nom ("+r.perso+" sur "+r.tot+")")),
+      h("div",{class:"tuile j"},h("b",{},pct(r.perso+r.reseau,r.tot)+"%"),h("span",{},"Moi ou mon réseau cité")),
+      h("div",{class:"tuile j"},h("b",{},String(r.reseau)),h("span",{},"Réseau cité sans mon nom")),
+      h("div",{class:"tuile o"},h("b",{},String(r.absent)),h("span",{},"Réponses où je suis absent"))
+    ));
+
+    box.append(h("h3",{},"Par assistant"));
+    ENGINES.forEach(function(e){
+      var s=r.eng[e.id];
+      box.append(h("div",{class:"ligne"},
+        h("span",{class:"n"},e.name),
+        s.tot?bar(s.perso,s.reseau,s.tot):h("span",{class:"aide",style:"margin:0"},"pas de réponse"),
+        h("span",{class:"v"},s.tot?pct(s.perso+s.reseau,s.tot)+"%":"")
+      ));
+    });
+    box.append(h("div",{class:"legende"},
+      h("span",{style:"--c:var(--vert)"},"Mon nom cité"),
+      h("span",{style:"--c:var(--jaune)"},"Réseau seul")
+    ));
+
+    box.append(h("h3",{},"Qui l'IA cite à ma place"));
+    var rows=[{name:"Moi (mon nom)",n:r.perso,me:true}];
+    Object.keys(r.comps).forEach(function(k){rows.push({name:k,n:r.comps[k]});});
+    rows.sort(function(a,b){return b.n-a.n;});
+    var shown=rows.filter(function(x,i){return x.n>0||x.me;}).slice(0,10);
+    shown.forEach(function(x){
+      box.append(h("div",{class:"ligne"},
+        h("span",{class:"n"},x.name),
+        h("div",{class:"barre"},h("i",{class:x.me?"p":"r",style:"width:"+pct(x.n,r.tot)+"%;"+(x.me?"":"background:var(--orange)")})),
+        h("span",{class:"v"},x.n+" / "+r.tot)
+      ));
+    });
+
+    var conseil=h("div",{class:"conseil"});
+    var share=pct(r.perso,r.tot);
+    if(r.tot<10){
+      conseil.append(h("p",{},h("b",{},"Trop peu de réponses pour conclure.")),h("p",{},"Vise au moins 10 réponses (2 assistants sur 5 questions) avant de tirer une leçon. Les IA ne répondent pas toujours pareil : refais la même question à une autre date."));
+    }else if(share<20){
+      conseil.append(h("p",{},h("b",{},"Peu visible pour l'instant.")),h("p",{},"Pistes à tester, sans promesse de résultat, car je ne sais pas ce qui fait citer un nom par une IA :"),
+        h("ul",{},
+          h("li",{},"Une fiche Google Business complète, avec des avis récents."),
+          h("li",{},"Une page à mon nom sur le site du réseau, avec ma zone et mes ventes."),
+          h("li",{},"Des contenus datés et locaux (prix au m², marché de ma ville) publiés à mon nom."),
+          h("li",{},"Refaire ce relevé dans 4 semaines pour voir si quelque chose bouge.")));
+    }else{
+      conseil.append(h("p",{},h("b",{},"Mon nom ressort dans "+share+"% des réponses.")),h("p",{},"Regarde les questions où je suis absent : ce sont celles à travailler en priorité."));
+    }
+    box.append(conseil);
+  }
+
+  /* ---------- Historique ---------- */
+  function renderHisto(){
+    var box=$("historique");
+    box.textContent="";
+    if(!state.history.length){
+      box.append(h("p",{class:"aide"},"Aucun relevé gardé pour l'instant."));
+      return;
+    }
+    state.history.slice().reverse().slice(0,12).forEach(function(x){
+      var d=new Date(x.d+"T12:00:00");
+      box.append(h("div",{class:"ligne"},
+        h("span",{class:"n"},d.toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"})),
+        bar(x.perso,x.reseau,x.tot),
+        h("span",{class:"v"},pct(x.perso,x.tot)+"%")
+      ));
+    });
+    box.append(h("p",{class:"aide",style:"margin-top:8px"},"Le pourcentage est la part des réponses où mon nom est cité."));
+  }
+
+  /* ---------- Questions ---------- */
+  var cards={};
+
+  function refreshCard(q){
+    var c=cards[q.id];if(!c)return;
+    var text=qText(q);
+    c.qt.textContent=text;
+    ENGINES.forEach(function(e){c.links[e.id].href=e.url(text);});
+  }
+  function refreshState(q,e){
+    var c=cards[q.id];if(!c)return;
+    var a=analyse((state.answers[q.id]||{})[e.id]);
+    var st=a?a.status:"vide";
+    var b=c.badges[e.id];
+    b.className="badge "+st;
+    b.textContent=LABEL[st];
+    var d=c.dots[e.id];
+    d.className="dot "+st;
+    c.notes[e.id].textContent=a&&a.comps.length?"Autres cités : "+a.comps.map(function(x){return x.name;}).join(", "):"";
+  }
+
+  function buildCard(q,i){
+    var refs={links:{},badges:{},dots:{},notes:{}};
+    var dots=h("span",{class:"dots"});
+    refs.qt=h("span",{class:"qt"});
+    ENGINES.forEach(function(e){
+      var d=h("span",{class:"dot",title:e.name},e.name.split(" ")[0]);
+      refs.dots[e.id]=d;dots.append(d);
+    });
+    var det=h("details",{class:"q",open:i===0?"":null},
+      h("summary",{},h("span",{class:"num"},String(i+1)),refs.qt,dots));
+    var body=h("div",{class:"corps"});
+    body.append(h("div",{class:"rangee"},
+      h("button",{type:"button",class:"discret",onclick:function(){copy(qText(q),"Question copiée");}},"Copier la question"),
+      q.custom?h("button",{type:"button",class:"danger",onclick:function(){
+        state.questions=state.questions.filter(function(x){return x.id!==q.id;});
+        delete state.answers[q.id];save();renderAll();
+      }},"Supprimer"):null
+    ));
+    ENGINES.forEach(function(e){
+      var link=h("a",{class:"lien",href:"#",target:"_blank",rel:"noopener"},"Ouvrir "+e.name.split(" ")[0]);
+      var badge=h("span",{class:"badge"},LABEL.vide);
+      refs.links[e.id]=link;refs.badges[e.id]=badge;
+      var note=h("p",{class:"cit"});refs.notes[e.id]=note;
+      var ta=h("textarea",{id:"a-"+q.id+"-"+e.id,placeholder:"Colle ici la réponse de "+e.name,rows:"3"});
+      ta.value=(state.answers[q.id]||{})[e.id]||"";
+      ta.addEventListener("input",function(){
+        state.answers[q.id]=state.answers[q.id]||{};
+        state.answers[q.id][e.id]=ta.value;
+        save();refreshState(q,e);renderBilan();
+      });
+      body.append(h("div",{class:"eng"},
+        h("header",{},h("strong",{},e.name),badge,link),
+        ta,note));
+    });
+    det.append(body);
+    cards[q.id]={q:q,el:det,qt:refs.qt,links:refs.links,badges:refs.badges,dots:refs.dots,notes:refs.notes};
+    refreshCard(q);
+    ENGINES.forEach(function(e){refreshState(q,e);});
+    return det;
+  }
+
+  function renderQuestions(){
+    var box=$("questions");
+    box.textContent="";
+    cards={};
+    state.questions.forEach(function(q,i){box.append(buildCard(q,i));});
+  }
+
+  function refreshAllAnalyses(){
+    state.questions.forEach(function(q){ENGINES.forEach(function(e){refreshState(q,e);});});
+  }
+
+  function renderAll(){renderQuestions();renderBilan();renderHisto();}
+
+  /* ---------- Réglages ---------- */
+  function bindCfg(id,key){
+    var el=$(id);
+    el.value=state.cfg[key];
+    el.addEventListener("input",function(){
+      state.cfg[key]=el.value;save();
+      state.questions.forEach(refreshCard);
+      refreshAllAnalyses();renderBilan();
+    });
+  }
+
+  /* ---------- Bilan en texte ---------- */
+  function bilanTexte(){
+    var r=compute();
+    var l=["Visibilité IA, relevé du "+new Date().toLocaleDateString("fr-FR")];
+    if(!r.tot){l.push("Aucune réponse analysée.");return l.join("\n");}
+    l.push("Réponses analysées : "+r.tot);
+    l.push("Mon nom cité : "+r.perso+" ("+pct(r.perso,r.tot)+"%)");
+    l.push("Réseau seul : "+r.reseau);
+    l.push("Absent : "+r.absent);
+    ENGINES.forEach(function(e){
+      var s=r.eng[e.id];
+      if(s.tot)l.push(e.name+" : "+s.perso+" nom, "+s.reseau+" réseau seul, sur "+s.tot);
+    });
+    var top=Object.keys(r.comps).sort(function(a,b){return r.comps[b]-r.comps[a];}).slice(0,5);
+    if(top.length)l.push("Les plus cités : "+top.map(function(k){return k+" ("+r.comps[k]+")";}).join(", "));
+    return l.join("\n");
+  }
+
+  /* ---------- Démarrage ---------- */
+  function start(d){
+    if(d&&d.cfg&&d.questions)merge(d);else loadLocal();
+    bindCfg("c-nom","nom");bindCfg("c-alias","alias");bindCfg("c-marque","marque");bindCfg("c-ville","ville");bindCfg("c-conc","conc");
+    renderAll();
+
+    $("ajouter").addEventListener("click",function(){
+      var inp=$("nouvelle"),t=inp.value.trim();
+      if(!t){toast("Écris d'abord la question");return;}
+      state.questions.push({id:"q"+(state.nextId++),t:t,custom:true});
+      inp.value="";save();renderAll();toast("Question ajoutée");
+    });
+    $("nouvelle").addEventListener("keydown",function(e){if(e.key==="Enter")$("ajouter").click();});
+
+    $("garder").addEventListener("click",function(){
+      var r=compute();
+      if(!r.tot){toast("Colle au moins une réponse avant");return;}
+      var day=new Date().toISOString().slice(0,10);
+      var entry={d:day,tot:r.tot,perso:r.perso,reseau:r.reseau};
+      var last=state.history[state.history.length-1];
+      if(last&&last.d===day)state.history[state.history.length-1]=entry;else state.history.push(entry);
+      save();renderHisto();toast("Bilan gardé");
+    });
+    $("copier-bilan").addEventListener("click",function(){copy(bilanTexte(),"Bilan copié");});
+    $("raz").addEventListener("click",function(){
+      var b=$("raz");
+      if(b.dataset.sur!=="1"){b.dataset.sur="1";b.textContent="Appuie encore pour confirmer";setTimeout(function(){b.dataset.sur="";b.textContent="Effacer les réponses et l'historique";},4000);return;}
+      b.dataset.sur="";b.textContent="Effacer les réponses et l'historique";
+      state.answers={};state.history=[];save();renderAll();toast("Tout est effacé");
+    });
+
+    try{if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(function(){return JSON.parse(JSON.stringify(state));});}catch(e){}
+  }
+
+  var hot=window.claude&&window.claude.hot;
+  if(hot&&hot.ready)hot.ready(function(d){start(d);});
+  else start(hot&&hot.data);
+})();
+</script>
+</body>
+</html>
